@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>やさしい片手日記</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FFF8FA',
+              100: '#FDEEF3',
+              200: '#F8DCE6',
+            },
+            sage: {
+              50: '#FFF0F5',
+              100: '#FADCE6',
+              500: '#E07A9F',
+              600: '#C85E84',
+            },
+            lavender: {
+              50: '#FDF2F8',
+              100: '#F9DCEB',
+              500: '#D472A5',
+              600: '#B8568A',
+            },
+            apricot: {
+              50: '#FFF3F2',
+              100: '#FDE0DD',
+              500: '#E58A8A',
+            },
+            rosebud: {
+              50: '#FFF0F3',
+              100: '#FAD4DC',
+              500: '#D95D7A',
+              600: '#B8435F',
+            },
+            ink: {
+              DEFAULT: '#46363C',
+              muted: '#876C75',
+              soft: '#B59AA3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* テーマカラー切り替え用のCSS変数（デフォルト：さくらピンク） */
+    :root {
+      --theme-page-bg: #FFF8FA;
+      --theme-surface-soft: #FDEEF3;
+      --theme-border-soft: #F8DCE6;
+      --theme-accent: #E07A9F;
+      --theme-accent-hover: #C85E84;
+      --theme-accent-soft: #FADCE6;
+      --theme-accent-text: #C85E84;
+      --theme-text-main: #46363C;
+      --theme-text-muted: #876C75;
+    }
+
+    html, body {
+      overflow-x: hidden;
+      background-color: var(--theme-page-bg);
+      color: var(--theme-text-main);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .pressable {
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .pressable:active {
+      transform: scale(0.97);
+    }
+
+    .emoji-btn.is-selected {
+      background-color: var(--theme-accent-soft);
+      border-color: var(--theme-accent);
+      color: var(--theme-text-main);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      font-weight: 700;
+    }
+
+    .toggle-btn[aria-pressed="true"].toggle-bath {
+      background-color: #F9DCEB;
+      border-color: #D472A5;
+      color: #6B284C;
+      box-shadow: 0 2px 8px rgba(212, 114, 165, 0.24);
+    }
+
+    .toggle-btn[aria-pressed="true"].toggle-exercise {
+      background-color: #E2F5EC;
+      border-color: #4E9A7A;
+      color: #1F5C43;
+      box-shadow: 0 2px 8px rgba(78, 154, 122, 0.24);
+    }
+
+    .toggle-btn[aria-pressed="true"].toggle-period {
+      background-color: #FAD4DC;
+      border-color: #D95D7A;
+      color: #7D263B;
+      box-shadow: 0 2px 8px rgba(217, 93, 122, 0.24);
+    }
+
+    .theme-card {
+      background-color: #FFFFFF;
+      border-color: var(--theme-border-soft);
+    }
+
+    .theme-soft-box {
+      background-color: var(--theme-surface-soft);
+      border-color: var(--theme-border-soft);
+    }
+
+    .theme-accent-btn {
+      background-color: var(--theme-accent);
+      color: #FFFFFF;
+    }
+    .theme-accent-btn:hover {
+      background-color: var(--theme-accent-hover);
+    }
+
+    .theme-accent-pill {
+      background-color: var(--theme-accent-soft);
+      color: var(--theme-accent-text);
+    }
+
+    #toastBanner {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+  </style>
+</head>
+
+<body class="min-h-dvh antialiased">
+  <!-- 中央前面に表示される保存・コピー通知バナー -->
+  <div id="toastBanner" role="status" aria-live="polite"
+       class="pointer-events-none fixed top-1/2 left-1/2 z-50 w-[min(86vw,340px)] -translate-x-1/2 -translate-y-1/2 scale-95 rounded-2xl border border-cream-200 bg-white/95 px-4 py-3 text-center text-xs font-bold text-ink opacity-0 shadow-2xl ring-1 ring-black/5 backdrop-blur"></div>
+
+  <!-- 縦画面・片手操作しやすい中央カラム -->
+  <div class="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-3 pt-2.5 pb-24">
+
+    <!-- 画面右上の歯車設定ボタン行 -->
+    <div class="mb-1.5 flex items-center justify-end">
+      <button type="button" id="btnOpenSettings" aria-expanded="false" aria-controls="settingsPanel"
+              class="pressable theme-card flex items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-bold shadow-sm hover:opacity-90"
+              aria-label="設定を開く">
+        <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" style="fill: var(--theme-accent-soft);"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>設定</span>
+      </button>
+    </div>
+
+    <!-- 設定パネル（テーマカラー・スプレッドシート連携・JSONバックアップ） -->
+    <section id="settingsPanel" aria-label="設定"
+             class="theme-card mb-2 hidden rounded-2xl border p-3 shadow-sm">
+      <div class="flex items-center justify-between">
+        <h2 class="flex items-center gap-1.5 text-xs font-bold">
+          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" style="fill: var(--theme-accent-soft);"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>設定</span>
+        </h2>
+        <button type="button" id="btnCloseSettings"
+                class="pressable theme-soft-box rounded-lg border px-2 py-0.5 text-[11px] font-bold">
+          閉じる
+        </button>
+      </div>
+
+      <div class="mt-2.5">
+        <div class="mb-1.5 text-[11px] font-bold" style="color: var(--theme-text-muted);">
+          🎨 テーマカラーを変更
+        </div>
+        <div id="themeColorButtons" class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-theme-id="pink"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50/70 px-2.5 py-2 text-left text-[11px] font-bold text-pink-900">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#E07A9F] ring-1 ring-black/10"></span>
+            <span>さくら</span>
+          </button>
+
+          <button type="button" data-theme-id="sky"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50/70 px-2.5 py-2 text-left text-[11px] font-bold text-sky-900">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#4A90C2] ring-1 ring-black/10"></span>
+            <span>そら</span>
+          </button>
+
+          <button type="button" data-theme-id="mint"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-left text-[11px] font-bold text-emerald-900">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#4E9A7A] ring-1 ring-black/10"></span>
+            <span>わかば</span>
+          </button>
+
+          <button type="button" data-theme-id="lavender"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50/70 px-2.5 py-2 text-left text-[11px] font-bold text-purple-900">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#8A6BB8] ring-1 ring-black/10"></span>
+            <span>すみれ</span>
+          </button>
+
+          <button type="button" data-theme-id="apricot"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-left text-[11px] font-bold text-amber-900">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#D9824B] ring-1 ring-black/10"></span>
+            <span>あんず</span>
+          </button>
+
+          <button type="button" data-theme-id="charcoal"
+                  class="theme-choice-btn pressable flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-100 px-2.5 py-2 text-left text-[11px] font-bold text-stone-800">
+            <span class="h-3.5 w-3.5 shrink-0 rounded-full bg-[#57534E] ring-1 ring-black/10"></span>
+            <span>チャコール</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- スプレッドシート連携（GAS） -->
+      <div class="mt-3 border-t pt-2.5" style="border-color: var(--theme-border-soft);">
+        <div class="mb-1 flex items-center justify-between">
+          <span class="text-[11px] font-bold" style="color: var(--theme-text-muted);">
+            ☁️ スプレッドシート連携（GAS）
+          </span>
+          <span id="gasStatusBadge" class="rounded-full bg-cream-200 px-2 py-0.5 text-[10px] font-bold text-ink-muted">未設定</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="url" id="gasUrlInput"
+                 placeholder="https://script.google.com/macros/s/.../exec"
+                 class="theme-soft-box min-w-0 flex-1 rounded-xl border px-2.5 py-1.5 text-[11px] focus:bg-white focus:outline-none" />
+          <button type="button" id="btnSaveGasUrl"
+                  class="pressable theme-accent-btn shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-bold">
+            URLを保存
+          </button>
+        </div>
+        <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+          <button type="button" id="btnPullFromGas"
+                  class="pressable theme-soft-box flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold hover:opacity-90">
+            <span>☁️⬇️</span>
+            <span>シートから読込</span>
+          </button>
+          <button type="button" id="btnPushCurrentToGas"
+                  class="pressable theme-soft-box flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold hover:opacity-90">
+            <span>☁️⬆️</span>
+            <span>今日分を送信</span>
+          </button>
+        </div>
+        <p class="mt-1 text-[10px]" style="color: var(--theme-text-muted);">
+          ※URLを保存すると、「記録を保存」のたびにシートにも自動保存されます（オフライン時も端末内には残ります）。
+        </p>
+      </div>
+
+      <!-- バックアップ（JSON書き出し／読み込み） -->
+      <div class="mt-3 border-t pt-2.5" style="border-color: var(--theme-border-soft);">
+        <div class="mb-1.5 text-[11px] font-bold" style="color: var(--theme-text-muted);">
+          💾 バックアップ（JSON）
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="btnExportBackup"
+                  class="pressable theme-soft-box flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold hover:opacity-90">
+            <span>⬇️</span>
+            <span>書き出し（保存）</span>
+          </button>
+          <button type="button" id="btnImportBackup"
+                  class="pressable theme-soft-box flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold hover:opacity-90">
+            <span>⬆️</span>
+            <span>読み込み（復元）</span>
+          </button>
+        </div>
+        <input type="file" id="backupFileInput" accept="application/json,.json" class="hidden" />
+        <p class="mt-1 text-[10px]" style="color: var(--theme-text-muted);">
+          ※読み込み時は既存データと日付単位で統合（同じ日はファイル側で上書き）します。
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 画面1：今日の記録 -->
+    <!-- ========================================================= -->
+    <main id="screenInput" class="flex flex-1 flex-col gap-2">
+
+      <!-- 体調・睡眠・気分の大きめ3段階絵文字 -->
+      <section aria-label="体調・睡眠・気分の記録" class="space-y-1.5">
+        <!-- 体調 -->
+        <div class="theme-card rounded-2xl border px-2.5 py-2 shadow-sm">
+          <div class="mb-1 flex items-center justify-between">
+            <span class="text-xs font-bold">🩺 体調</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-group="condition" data-value="good"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😄</span>
+              <span class="text-[11px] font-medium">良い</span>
+            </button>
+            <button type="button" data-group="condition" data-value="normal"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😐</span>
+              <span class="text-[11px] font-medium">普通</span>
+            </button>
+            <button type="button" data-group="condition" data-value="bad"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😣</span>
+              <span class="text-[11px] font-medium">不調</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 睡眠 -->
+        <div class="theme-card rounded-2xl border px-2.5 py-2 shadow-sm">
+          <div class="mb-1 flex items-center justify-between">
+            <span class="text-xs font-bold">🌙 睡眠</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-group="sleep" data-value="good"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😴</span>
+              <span class="text-[11px] font-medium">ぐっすり</span>
+            </button>
+            <button type="button" data-group="sleep" data-value="normal"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😐</span>
+              <span class="text-[11px] font-medium">普通</span>
+            </button>
+            <button type="button" data-group="sleep" data-value="bad"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">🥱</span>
+              <span class="text-[11px] font-medium">寝不足</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 気分 -->
+        <div class="theme-card rounded-2xl border px-2.5 py-2 shadow-sm">
+          <div class="mb-1 flex items-center justify-between">
+            <span class="text-xs font-bold">🫧 気分</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-group="mood" data-value="good"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😘</span>
+              <span class="text-[11px] font-medium">良い</span>
+            </button>
+            <button type="button" data-group="mood" data-value="normal"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😐</span>
+              <span class="text-[11px] font-medium">普通</span>
+            </button>
+            <button type="button" data-group="mood" data-value="bad"
+                    class="emoji-btn pressable theme-soft-box flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5">
+              <span class="text-base leading-none">😢</span>
+              <span class="text-[11px] font-medium">落ち込み</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- お風呂・体操・生理トグルボタン -->
+      <section aria-label="お風呂と体操と生理の記録" class="grid grid-cols-3 gap-1.5">
+        <button type="button" id="btnToggleBath" aria-pressed="false"
+                class="toggle-btn toggle-bath pressable theme-card flex flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center shadow-sm">
+          <span class="flex items-center gap-1 text-xs font-bold">
+            <span class="text-base leading-none">🛁</span>
+            <span>お風呂</span>
+          </span>
+          <span id="bathStateLabel" class="theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold" style="color: var(--theme-text-muted);">OFF</span>
+        </button>
+
+        <button type="button" id="btnToggleExercise" aria-pressed="false"
+                class="toggle-btn toggle-exercise pressable theme-card flex flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center shadow-sm">
+          <span class="flex items-center gap-1 text-xs font-bold">
+            <span class="text-base leading-none">🤸</span>
+            <span>体操</span>
+          </span>
+          <span id="exerciseStateLabel" class="theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold" style="color: var(--theme-text-muted);">OFF</span>
+        </button>
+
+        <button type="button" id="btnTogglePeriod" aria-pressed="false"
+                class="toggle-btn toggle-period pressable theme-card flex flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center shadow-sm">
+          <span class="flex items-center gap-1 text-xs font-bold">
+            <span class="text-base leading-none">🔴</span>
+            <span>生理</span>
+          </span>
+          <span id="periodStateLabel" class="theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold" style="color: var(--theme-text-muted);">OFF</span>
+        </button>
+      </section>
+
+      <!-- コンパクトな日付移動・日付選択バー（ひとことメモのすぐ上・左右スワイプ対応） -->
+      <section id="dateSwipeBar" aria-label="日付の切り替え（左右スワイプ対応）"
+               class="theme-card mt-0.5 touch-pan-y select-none rounded-2xl border px-2.5 py-2 shadow-sm">
+        <div class="flex items-center justify-between gap-1.5">
+          <button type="button" id="btnPrevDay"
+                  class="pressable theme-soft-box flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-sm font-bold hover:opacity-85"
+                  aria-label="前の日">‹</button>
+
+          <input type="date" id="entryDate"
+                 class="theme-soft-box min-w-0 flex-1 rounded-xl border px-2 py-1.5 text-center text-xs font-bold focus:bg-white focus:outline-none" />
+
+          <button type="button" id="btnNextDay"
+                  class="pressable theme-soft-box flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-sm font-bold hover:opacity-85"
+                  aria-label="次の日">›</button>
+
+          <button type="button" id="btnToday"
+                  class="pressable theme-accent-pill shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-bold hover:opacity-90">
+            今日
+          </button>
+        </div>
+
+        <div id="existingEntryBadge" class="mt-1 hidden text-center text-[10px] font-medium" style="color: var(--theme-accent-text);">
+          保存済みの記録を表示中（保存で上書きされます）
+        </div>
+      </section>
+
+      <!-- ひとこと日記入力＋保存ボタン -->
+      <section aria-label="ひとこと日記入力と保存" class="theme-card space-y-2 rounded-2xl border p-2.5 shadow-sm">
+        <div class="flex items-center justify-between px-0.5">
+          <label for="diaryText" class="text-xs font-bold" style="color: var(--theme-text-muted);">💬 ひとことメモ</label>
+          <span id="charCountLabel" class="text-[10px] text-ink-soft">0文字</span>
+        </div>
+        <textarea id="diaryText" rows="5"
+                  placeholder="今日あったことや気持ちをさらっとメモ…"
+                  class="theme-soft-box min-h-[120px] w-full resize-y rounded-xl border px-3 py-2.5 text-sm leading-relaxed placeholder:text-ink-soft focus:bg-white focus:outline-none scroll-mt-4"></textarea>
+
+        <button type="button" id="btnSaveEntry"
+                class="pressable theme-accent-btn flex w-full items-center justify-center gap-1.5 rounded-2xl py-3 text-sm font-bold shadow-sm">
+          <span>✓</span>
+          <span>記録を保存</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 画面2：まとめ・履歴 -->
+    <!-- ========================================================= -->
+    <section id="screenSummary" aria-label="まとめと履歴" class="hidden flex-1 space-y-3">
+
+      <!-- 対象月セレクター＋月間カレンダー（1つの枠に統合・カレンダーごと左右スワイプ対応） -->
+      <div id="monthSwipeBar" class="theme-card touch-pan-y select-none rounded-2xl border p-3 shadow-sm">
+        <div class="mb-2.5 flex items-center justify-between border-b pb-2.5" style="border-color: var(--theme-border-soft);">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnPrevMonth"
+                    class="pressable theme-soft-box rounded-lg border px-2 py-1 text-xs font-bold hover:opacity-85"
+                    aria-label="前の月">‹</button>
+            <input type="month" id="summaryMonthInput"
+                   class="theme-soft-box rounded-xl border px-2 py-1 text-xs font-bold focus:outline-none" />
+            <button type="button" id="btnNextMonth"
+                    class="pressable theme-soft-box rounded-lg border px-2 py-1 text-xs font-bold hover:opacity-85"
+                    aria-label="次の月">›</button>
+          </div>
+          <span id="summaryMonthLabel" class="text-xs font-bold" style="color: var(--theme-accent-text);"></span>
+        </div>
+
+        <div class="mb-2 flex items-center justify-between">
+          <h2 class="text-xs font-bold">🗓️ 月間カレンダー</h2>
+          <span class="text-[10px]" style="color: var(--theme-text-muted);">タップで表示 / 左右スワイプで月移動</span>
+        </div>
+
+        <div class="mb-1 grid grid-cols-7 gap-1 text-center text-[10px] font-bold">
+          <div class="text-rosebud-600">日</div>
+          <div style="color: var(--theme-text-muted);">月</div>
+          <div style="color: var(--theme-text-muted);">火</div>
+          <div style="color: var(--theme-text-muted);">水</div>
+          <div style="color: var(--theme-text-muted);">木</div>
+          <div style="color: var(--theme-text-muted);">金</div>
+          <div style="color: var(--theme-accent-text);">土</div>
+        </div>
+
+        <div id="monthCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <!-- 月ごとのまとめ集計 -->
+      <div class="theme-card rounded-2xl border p-3 shadow-sm">
+        <h2 class="mb-2 text-xs font-bold">📊 月ごとのまとめ</h2>
+
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          <div class="theme-soft-box rounded-xl border p-1.5">
+            <div class="text-[10px] font-medium" style="color: var(--theme-text-muted);">記録日数</div>
+            <div id="statDays" class="mt-0.5 text-sm font-bold" style="color: var(--theme-accent-text);">0日</div>
+          </div>
+          <div class="theme-soft-box rounded-xl border p-1.5">
+            <div class="text-[10px] font-medium" style="color: var(--theme-text-muted);">🛁 お風呂</div>
+            <div id="statBath" class="mt-0.5 text-sm font-bold" style="color: var(--theme-accent-text);">0日</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 p-1.5 ring-1 ring-emerald-100">
+            <div class="text-[10px] font-medium text-ink-muted">🤸 体操</div>
+            <div id="statExercise" class="mt-0.5 text-sm font-bold text-emerald-700">0日</div>
+          </div>
+          <div class="rounded-xl bg-rosebud-50 p-1.5 ring-1 ring-rosebud-100">
+            <div class="text-[10px] font-medium text-ink-muted">🔴 生理</div>
+            <div id="statPeriod" class="mt-0.5 text-sm font-bold text-rosebud-600">0日</div>
+          </div>
+        </div>
+
+        <div class="mt-2.5 space-y-2 text-xs">
+          <div class="theme-soft-box rounded-xl border p-2">
+            <div class="flex items-center justify-between font-medium">
+              <span style="color: var(--theme-text-muted);">体調</span>
+              <div class="flex items-center gap-2.5">
+                <span>😄 <strong id="countCond1">0</strong></span>
+                <span>😐 <strong id="countCond2">0</strong></span>
+                <span>😣 <strong id="countCond3">0</strong></span>
+              </div>
+            </div>
+            <div id="barCondition" class="mt-1.5"></div>
+          </div>
+
+          <div class="theme-soft-box rounded-xl border p-2">
+            <div class="flex items-center justify-between font-medium">
+              <span style="color: var(--theme-text-muted);">睡眠</span>
+              <div class="flex items-center gap-2.5">
+                <span>😴 <strong id="countSleep1">0</strong></span>
+                <span>😐 <strong id="countSleep2">0</strong></span>
+                <span>🥱 <strong id="countSleep3">0</strong></span>
+              </div>
+            </div>
+            <div id="barSleep" class="mt-1.5"></div>
+          </div>
+
+          <div class="theme-soft-box rounded-xl border p-2">
+            <div class="flex items-center justify-between font-medium">
+              <span style="color: var(--theme-text-muted);">気分</span>
+              <div class="flex items-center gap-2.5">
+                <span>😘 <strong id="countMood1">0</strong></span>
+                <span>😐 <strong id="countMood2">0</strong></span>
+                <span>😢 <strong id="countMood3">0</strong></span>
+              </div>
+            </div>
+            <div id="barMood" class="mt-1.5"></div>
+          </div>
+        </div>
+
+        <button type="button" id="btnCopyMonthText"
+                class="pressable theme-accent-btn mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold shadow-sm">
+          <span>📋</span>
+          <span>この月の記録をテキストでコピー</span>
+        </button>
+
+        <details class="theme-soft-box mt-1.5 rounded-xl border px-2.5 py-1.5">
+          <summary class="cursor-pointer text-[11px] font-medium" style="color: var(--theme-text-muted);">
+            Geminiに貼るテキストを確認する
+          </summary>
+          <pre id="exportPreviewText"
+               class="mt-1.5 max-h-36 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-[10px] leading-relaxed text-ink ring-1 ring-black/10"></pre>
+        </details>
+      </div>
+
+      <!-- 過去の記録一覧 -->
+      <div class="theme-card rounded-2xl border p-3 shadow-sm">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold">📝 履歴一覧（新しい順）</h2>
+          <div class="flex items-center gap-1">
+            <button type="button" id="btnFilterMonth"
+                    class="pressable theme-accent-pill rounded-lg px-2 py-1 text-[10px] font-bold">
+              選択月
+            </button>
+            <button type="button" id="btnFilterAll"
+                    class="pressable theme-soft-box rounded-lg border px-2 py-1 text-[10px] font-bold">
+              すべて
+            </button>
+            <span id="historyCountLabel" class="ml-1 text-[10px] font-medium text-ink-soft">0件</span>
+          </div>
+        </div>
+
+        <div id="historyList" class="space-y-2"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 下部切り替えバー -->
+  <!-- ========================================================= -->
+  <nav aria-label="画面切り替え"
+       class="theme-card fixed bottom-3 left-1/2 z-40 w-[min(94vw,406px)] -translate-x-1/2 rounded-2xl border p-1.5 shadow-lg backdrop-blur">
+    <div class="grid grid-cols-2 gap-1.5">
+      <button type="button" id="tabInput"
+              class="pressable theme-accent-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold shadow-sm">
+        <span>✏️</span>
+        <span>今日の記録</span>
+      </button>
+      <button type="button" id="tabSummary"
+              class="pressable flex items-center justify-center gap-1.5 rounded-xl bg-transparent py-2.5 text-xs font-bold hover:opacity-80"
+              style="color: var(--theme-text-muted);">
+        <span>🗓️</span>
+        <span>まとめ・履歴</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'one_hand_diary_entries_v1';
+    const THEME_STORAGE_KEY = 'one_hand_diary_theme_v1';
+    const GAS_URL_STORAGE_KEY = 'one_hand_diary_gas_url_v1';
+
+    // GAS上で開いているときはURL入力なしでも自動連携されます
+    const DEFAULT_GAS_URL = '';
+
+    // 体調・睡眠・気分の選択肢定義（集計・カレンダー・コピーで共通利用）
+    const EMOJI_CONFIG = {
+      condition: {
+        label: '体調',
+        options: {
+          good:   { emoji: '😄', text: '良い', levelKey: 'level1' },
+          normal: { emoji: '😐', text: '普通', levelKey: 'level2' },
+          bad:    { emoji: '😣', text: '不調', levelKey: 'level3' },
+        },
+      },
+      sleep: {
+        label: '睡眠',
+        options: {
+          good:   { emoji: '😴', text: 'ぐっすり', levelKey: 'level1' },
+          normal: { emoji: '😐', text: '普通',     levelKey: 'level2' },
+          bad:    { emoji: '🥱', text: '寝不足',   levelKey: 'level3' },
+        },
+      },
+      mood: {
+        label: '気分',
+        options: {
+          good:   { emoji: '😘', text: '良い',     levelKey: 'level1' },
+          normal: { emoji: '😐', text: '普通',     levelKey: 'level2' },
+          bad:    { emoji: '😢', text: '落ち込み', levelKey: 'level3' },
+        },
+      },
+    };
+
+    const THEME_PALETTES = {
+      pink: {
+        name: 'さくら',
+        pageBg: '#FFF8FA',
+        surfaceSoft: '#FDEEF3',
+        borderSoft: '#F8DCE6',
+        accent: '#E07A9F',
+        accentHover: '#C85E84',
+        accentSoft: '#FADCE6',
+        accentText: '#C85E84',
+        textMain: '#46363C',
+        textMuted: '#876C75',
+      },
+      sky: {
+        name: 'そら',
+        pageBg: '#F5FAFF',
+        surfaceSoft: '#EBF4FC',
+        borderSoft: '#D5E7F7',
+        accent: '#4A90C2',
+        accentHover: '#3574A3',
+        accentSoft: '#DCEEFB',
+        accentText: '#2F6B96',
+        textMain: '#273847',
+        textMuted: '#5C748A',
+      },
+      mint: {
+        name: 'わかば',
+        pageBg: '#F5FBF8',
+        surfaceSoft: '#EAF6F0',
+        borderSoft: '#D1EADF',
+        accent: '#4E9A7A',
+        accentHover: '#3B7E62',
+        accentSoft: '#D9F0E5',
+        accentText: '#357359',
+        textMain: '#283D34',
+        textMuted: '#5C7A6D',
+      },
+      lavender: {
+        name: 'すみれ',
+        pageBg: '#F9F7FF',
+        surfaceSoft: '#EFEBFB',
+        borderSoft: '#DFD7F5',
+        accent: '#8A6BB8',
+        accentHover: '#70519E',
+        accentSoft: '#E6DDF7',
+        accentText: '#6A4C96',
+        textMain: '#342C42',
+        textMuted: '#6C6082',
+      },
+      apricot: {
+        name: 'あんず',
+        pageBg: '#FFF9F4',
+        surfaceSoft: '#FDF0E4',
+        borderSoft: '#F6DEC8',
+        accent: '#D9824B',
+        accentHover: '#BC6833',
+        accentSoft: '#FBE4D2',
+        accentText: '#B3602C',
+        textMain: '#423328',
+        textMuted: '#826956',
+      },
+      charcoal: {
+        name: 'チャコール',
+        pageBg: '#F7F7F7',
+        surfaceSoft: '#ECECEC',
+        borderSoft: '#DCDCDC',
+        accent: '#57534E',
+        accentHover: '#3F3C38',
+        accentSoft: '#E5E3E0',
+        accentText: '#3F3C38',
+        textMain: '#292524',
+        textMuted: '#68625E',
+      },
+    };
+
+    const formState = {
+      date: '',
+      condition: null,
+      sleep: null,
+      mood: null,
+      bath: false,
+      exercise: false,
+      period: false,
+      text: '',
+    };
+
+    let activeTab = 'input';
+    let historyFilterMode = 'month';
+    let toastTimer = null;
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateWithWeekday(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+      return `${y}年${m}月${d}日（${weekdays[dt.getDay()]}）`;
+    }
+
+    function formatMonthLabel(monthStr) {
+      if (!/^\d{4}-\d{2}$/.test(monthStr)) return monthStr || '';
+      const [y, m] = monthStr.split('-').map(Number);
+      return `${y}年${m}月`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      const ny = dt.getFullYear();
+      const nm = String(dt.getMonth() + 1).padStart(2, '0');
+      const nd = String(dt.getDate()).padStart(2, '0');
+      return `${ny}-${nm}-${nd}`;
+    }
+
+    function shiftMonthStr(monthStr, deltaMonths) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const dt = new Date(y, (m - 1) + deltaMonths, 1);
+      const ny = dt.getFullYear();
+      const nm = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${ny}-${nm}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      if (!banner) return;
+      banner.textContent = message;
+      banner.classList.remove('opacity-0', 'scale-95');
+      banner.classList.add('opacity-100', 'scale-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'scale-100');
+        banner.classList.add('opacity-0', 'scale-95');
+      }, 2400);
+    }
+
+    function getGasUrl() {
+      try {
+        const saved = (localStorage.getItem(GAS_URL_STORAGE_KEY) || '').trim();
+        return saved || DEFAULT_GAS_URL.trim();
+      } catch (err) {
+        return DEFAULT_GAS_URL.trim();
+      }
+    }
+
+    function isGasWebApp() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function syncGasStatusUI() {
+      const url = getGasUrl();
+      const input = document.getElementById('gasUrlInput');
+      const badge = document.getElementById('gasStatusBadge');
+      if (input && input.value !== url) input.value = url;
+      if (badge) {
+        if (isGasWebApp()) {
+          badge.textContent = '直接連携ON';
+          badge.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700';
+        } else if (url) {
+          badge.textContent = '連携ON';
+          badge.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700';
+        } else {
+          badge.textContent = '未設定';
+          badge.className = 'rounded-full bg-cream-200 px-2 py-0.5 text-[10px] font-bold text-ink-muted';
+        }
+      }
+    }
+
+    async function pushEntryToGas(entry, notifySuccess = false) {
+      // GAS Webアプリ上で開いている場合は google.script.run で直接保存
+      if (isGasWebApp()) {
+        return new Promise((resolve) => {
+          google.script.run
+            .withSuccessHandler((data) => {
+              if (data && data.ok) {
+                if (notifySuccess) showToast(`☁️ シートに保存しました（${entry.date}）`);
+                resolve(true);
+              } else {
+                if (notifySuccess) showToast('シートへの保存に失敗しました');
+                resolve(false);
+              }
+            })
+            .withFailureHandler((err) => {
+              console.error('GAS送信エラー:', err);
+              if (notifySuccess) showToast('シート送信エラーが発生しました');
+              resolve(false);
+            })
+            .saveEntry(entry);
+        });
+      }
+
+      const url = getGasUrl();
+      if (!url) {
+        if (notifySuccess) showToast('先にGASのURLを保存してください');
+        return false;
+      }
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save', entry }),
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (notifySuccess) showToast(`☁️ シートに保存しました（${entry.date}）`);
+          return true;
+        }
+        if (notifySuccess) showToast('シートへの保存に失敗しました');
+        return false;
+      } catch (err) {
+        console.error('GAS送信エラー:', err);
+        if (notifySuccess) showToast('通信エラー：オフラインまたはURLを確認してください');
+        return false;
+      }
+    }
+
+    async function pullEntriesFromGas() {
+      // GAS Webアプリ上で開いている場合は google.script.run で直接読み込み
+      if (isGasWebApp()) {
+        showToast('☁️ シートから読み込み中…');
+        google.script.run
+          .withSuccessHandler((data) => {
+            if (!data || !data.ok || typeof data.entries !== 'object') {
+              showToast('シートの読み込みに失敗しました');
+              return;
+            }
+            const currentEntries = loadAllEntries();
+            let count = 0;
+            Object.keys(data.entries).forEach((rawKey) => {
+              const item = data.entries[rawKey];
+              if (!item || typeof item !== 'object') return;
+              const dateKey = (/^\d{4}-\d{2}-\d{2}$/.test(item.date))
+                ? item.date
+                : (/^\d{4}-\d{2}-\d{2}$/.test(rawKey) ? rawKey : '');
+              if (!dateKey) return;
+              currentEntries[dateKey] = item;
+              count += 1;
+            });
+            if (saveAllEntries(currentEntries)) {
+              loadDateIntoForm(formState.date || getTodayStr());
+              renderSummaryAndHistory();
+              showToast(`☁️ シートから ${count}件 の記録を読み込みました`);
+            }
+          })
+          .withFailureHandler((err) => {
+            console.error('GAS読み込みエラー:', err);
+            showToast('シートの読み込みに失敗しました');
+          })
+          .getAllEntries();
+        return;
+      }
+
+      const url = getGasUrl();
+      if (!url) {
+        showToast('先にGASのURLを保存してください');
+        return;
+      }
+
+      showToast('☁️ シートから読み込み中…');
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}api=list`, { method: 'GET' });
+        const data = await res.json();
+        if (!data || !data.ok || typeof data.entries !== 'object') {
+          showToast('シートの読み込みに失敗しました');
+          return;
+        }
+
+        const currentEntries = loadAllEntries();
+        let count = 0;
+        Object.keys(data.entries).forEach((rawKey) => {
+          const item = data.entries[rawKey];
+          if (!item || typeof item !== 'object') return;
+          const dateKey = (/^\d{4}-\d{2}-\d{2}$/.test(item.date))
+            ? item.date
+            : (/^\d{4}-\d{2}-\d{2}$/.test(rawKey) ? rawKey : '');
+          if (!dateKey) return;
+          currentEntries[dateKey] = item;
+          count += 1;
+        });
+
+        if (saveAllEntries(currentEntries)) {
+          loadDateIntoForm(formState.date || getTodayStr());
+          renderSummaryAndHistory();
+          showToast(`☁️ シートから ${count}件 の記録を読み込みました`);
+        }
+      } catch (err) {
+        console.error('GAS読み込みエラー:', err);
+        showToast('通信エラー：URLや公開設定を確認してください');
+      }
+    }
+
+    function loadAllEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch (err) {
+        console.error('localStorage読み込みエラー:', err);
+        return {};
+      }
+    }
+
+    function saveAllEntries(entriesObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entriesObj));
+        return true;
+      } catch (err) {
+        console.error('localStorage保存エラー:', err);
+        showToast('保存に失敗しました（ストレージ容量を確認してください）');
+        return false;
+      }
+    }
+
+    function syncTabStyles() {
+      const tabInput = document.getElementById('tabInput');
+      const tabSummary = document.getElementById('tabSummary');
+      if (!tabInput || !tabSummary) return;
+
+      if (activeTab === 'summary') {
+        tabSummary.className = 'pressable theme-accent-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold shadow-sm';
+        tabSummary.style.color = '#FFFFFF';
+        tabInput.className = 'pressable flex items-center justify-center gap-1.5 rounded-xl bg-transparent py-2.5 text-xs font-bold hover:opacity-80';
+        tabInput.style.color = 'var(--theme-text-muted)';
+      } else {
+        tabInput.className = 'pressable theme-accent-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold shadow-sm';
+        tabInput.style.color = '#FFFFFF';
+        tabSummary.className = 'pressable flex items-center justify-center gap-1.5 rounded-xl bg-transparent py-2.5 text-xs font-bold hover:opacity-80';
+        tabSummary.style.color = 'var(--theme-text-muted)';
+      }
+    }
+
+    function applyThemeColor(themeId, notify = false) {
+      const validId = Object.prototype.hasOwnProperty.call(THEME_PALETTES, themeId) ? themeId : 'pink';
+      const chosen = THEME_PALETTES[validId];
+
+      const root = document.documentElement;
+      root.style.setProperty('--theme-page-bg', chosen.pageBg);
+      root.style.setProperty('--theme-surface-soft', chosen.surfaceSoft);
+      root.style.setProperty('--theme-border-soft', chosen.borderSoft);
+      root.style.setProperty('--theme-accent', chosen.accent);
+      root.style.setProperty('--theme-accent-hover', chosen.accentHover);
+      root.style.setProperty('--theme-accent-soft', chosen.accentSoft);
+      root.style.setProperty('--theme-accent-text', chosen.accentText);
+      root.style.setProperty('--theme-text-main', chosen.textMain);
+      root.style.setProperty('--theme-text-muted', chosen.textMuted);
+
+      document.querySelectorAll('.theme-choice-btn').forEach((btn) => {
+        const isCurrent = btn.dataset.themeId === validId;
+        btn.classList.toggle('ring-2', isCurrent);
+        btn.classList.toggle('ring-offset-1', isCurrent);
+        btn.setAttribute('aria-pressed', String(isCurrent));
+      });
+
+      syncTabStyles();
+
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, validId);
+      } catch (err) {
+        console.error('テーマ保存エラー:', err);
+      }
+
+      if (notify) {
+        showToast(`テーマカラーを「${chosen.name}」に変更しました`);
+      }
+    }
+
+    function setSettingsPanelOpen(isOpen) {
+      const panel = document.getElementById('settingsPanel');
+      const openBtn = document.getElementById('btnOpenSettings');
+      if (!panel || !openBtn) return;
+      panel.classList.toggle('hidden', !isOpen);
+      openBtn.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) syncGasStatusUI();
+    }
+
+    function syncFormUI() {
+      const dateInput = document.getElementById('entryDate');
+      if (dateInput && dateInput.value !== formState.date) {
+        dateInput.value = formState.date;
+      }
+
+      const allEntries = loadAllEntries();
+      const hasSaved = Boolean(formState.date && Object.prototype.hasOwnProperty.call(allEntries, formState.date));
+      const badge = document.getElementById('existingEntryBadge');
+      if (badge) {
+        badge.classList.toggle('hidden', !hasSaved);
+      }
+
+      document.querySelectorAll('.emoji-btn').forEach((btn) => {
+        const group = btn.dataset.group;
+        const val = btn.dataset.value;
+        const selected = group && formState[group] === val;
+        btn.classList.toggle('is-selected', Boolean(selected));
+        btn.setAttribute('aria-pressed', String(Boolean(selected)));
+      });
+
+      const btnBath = document.getElementById('btnToggleBath');
+      const bathLabel = document.getElementById('bathStateLabel');
+      if (btnBath && bathLabel) {
+        btnBath.setAttribute('aria-pressed', String(Boolean(formState.bath)));
+        bathLabel.textContent = formState.bath ? 'ON' : 'OFF';
+        bathLabel.className = formState.bath
+          ? 'rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-lavender-600'
+          : 'theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold';
+        if (!formState.bath) bathLabel.style.color = 'var(--theme-text-muted)';
+      }
+
+      const btnExercise = document.getElementById('btnToggleExercise');
+      const exerciseLabel = document.getElementById('exerciseStateLabel');
+      if (btnExercise && exerciseLabel) {
+        btnExercise.setAttribute('aria-pressed', String(Boolean(formState.exercise)));
+        exerciseLabel.textContent = formState.exercise ? 'ON' : 'OFF';
+        exerciseLabel.className = formState.exercise
+          ? 'rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-emerald-700'
+          : 'theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold';
+        if (!formState.exercise) exerciseLabel.style.color = 'var(--theme-text-muted)';
+      }
+
+      const btnPeriod = document.getElementById('btnTogglePeriod');
+      const periodLabel = document.getElementById('periodStateLabel');
+      if (btnPeriod && periodLabel) {
+        btnPeriod.setAttribute('aria-pressed', String(Boolean(formState.period)));
+        periodLabel.textContent = formState.period ? 'ON' : 'OFF';
+        periodLabel.className = formState.period
+          ? 'rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-rosebud-600'
+          : 'theme-soft-box rounded-full px-2 py-0.5 text-[10px] font-bold';
+        if (!formState.period) periodLabel.style.color = 'var(--theme-text-muted)';
+      }
+
+      const textInput = document.getElementById('diaryText');
+      const charCountLabel = document.getElementById('charCountLabel');
+      if (textInput && textInput.value !== formState.text) {
+        textInput.value = formState.text;
+      }
+      if (charCountLabel) {
+        charCountLabel.textContent = `${(formState.text || '').length}文字`;
+      }
+    }
+
+    function loadDateIntoForm(dateStr) {
+      const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayStr();
+      const allEntries = loadAllEntries();
+      const saved = Object.prototype.hasOwnProperty.call(allEntries, targetDate) ? allEntries[targetDate] : null;
+
+      formState.date = targetDate;
+      if (saved) {
+        formState.condition = saved.condition || null;
+        formState.sleep = saved.sleep || null;
+        formState.mood = saved.mood || null;
+        formState.bath = Boolean(saved.bath);
+        formState.exercise = Boolean(saved.exercise);
+        formState.period = Boolean(saved.period);
+        formState.text = typeof saved.text === 'string' ? saved.text : '';
+      } else {
+        formState.condition = null;
+        formState.sleep = null;
+        formState.mood = null;
+        formState.bath = false;
+        formState.exercise = false;
+        formState.period = false;
+        formState.text = '';
+      }
+      syncFormUI();
+    }
+
+    function handleSaveEntry() {
+      const dateInput = document.getElementById('entryDate');
+      const textInput = document.getElementById('diaryText');
+      const dateStr = (dateInput && dateInput.value) ? dateInput.value : (formState.date || getTodayStr());
+      const diaryText = textInput ? textInput.value : (formState.text || '');
+
+      formState.date = dateStr;
+      formState.text = diaryText;
+
+      const allEntries = loadAllEntries();
+      const isOverwrite = Object.prototype.hasOwnProperty.call(allEntries, dateStr);
+
+      const entryObj = {
+        date: dateStr,
+        condition: formState.condition,
+        sleep: formState.sleep,
+        mood: formState.mood,
+        bath: Boolean(formState.bath),
+        exercise: Boolean(formState.exercise),
+        period: Boolean(formState.period),
+        text: diaryText.trim(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      allEntries[dateStr] = entryObj;
+
+      if (saveAllEntries(allEntries)) {
+        syncFormUI();
+        renderSummaryAndHistory();
+        const hasGas = Boolean(getGasUrl());
+        showToast(
+          isOverwrite
+            ? `${formatDateWithWeekday(dateStr)} を上書き保存しました${hasGas ? '（☁️同期中）' : ''}`
+            : `${formatDateWithWeekday(dateStr)} を保存しました${hasGas ? '（☁️同期中）' : ''}`
+        );
+
+        if (hasGas) {
+          pushEntryToGas(entryObj, false).then((ok) => {
+            if (!ok) {
+              showToast('端末には保存済みです（☁️シート送信は未完了）');
+            }
+          });
+        }
+      }
+    }
+
+    function calculateMonthStats(monthStr, allEntries) {
+      const safeMonth = /^\d{4}-\d{2}$/.test(monthStr) ? monthStr : getTodayStr().slice(0, 7);
+      const dates = Object.keys(allEntries || {})
+        .filter((d) => d.startsWith(safeMonth + '-') && allEntries[d])
+        .sort((a, b) => a.localeCompare(b));
+
+      const stats = {
+        month: safeMonth,
+        totalDays: dates.length,
+        bathDays: 0,
+        exerciseDays: 0,
+        periodDays: 0,
+        condition: { level1: 0, level2: 0, level3: 0 },
+        sleep:     { level1: 0, level2: 0, level3: 0 },
+        mood:      { level1: 0, level2: 0, level3: 0 },
+        entries: [],
+      };
+
+      dates.forEach((d) => {
+        const item = allEntries[d];
+        stats.entries.push(item);
+        if (item.bath) stats.bathDays += 1;
+        if (item.exercise) stats.exerciseDays += 1;
+        if (item.period) stats.periodDays += 1;
+
+        ['condition', 'sleep', 'mood'].forEach((group) => {
+          const val = item[group];
+          const opt = val && EMOJI_CONFIG[group].options[val];
+          if (opt && opt.levelKey) {
+            stats[group][opt.levelKey] += 1;
+          }
+        });
+      });
+
+      return stats;
+    }
+
+    function buildRatioBarHtml(countsObj, activeClass) {
+      const v1 = Number(countsObj?.level1) || 0;
+      const v2 = Number(countsObj?.level2) || 0;
+      const v3 = Number(countsObj?.level3) || 0;
+      const total = v1 + v2 + v3;
+      if (total <= 0) {
+        return `<div class="h-1.5 w-full overflow-hidden rounded-full bg-cream-200"></div>`;
+      }
+      const p1 = (v1 / total) * 100;
+      const p2 = (v2 / total) * 100;
+      const p3 = Math.max(0, 100 - p1 - p2);
+      return `
+        <div class="flex h-1.5 w-full overflow-hidden rounded-full bg-cream-200">
+          <div style="width:${p1.toFixed(1)}%" class="${activeClass || 'bg-sage-500'}"></div>
+          <div style="width:${p2.toFixed(1)}%" class="bg-apricot-500/80"></div>
+          <div style="width:${p3.toFixed(1)}%" class="bg-rosebud-500/80"></div>
+        </div>
+      `;
+    }
+
+    function buildGeminiSummaryText(stats) {
+      const label = formatMonthLabel(stats.month);
+      const lines = [
+        `【${label}の日記データ】`,
+        `・記録日数：${stats.totalDays}日`,
+        `・お風呂に入った日数：${stats.bathDays}日`,
+        `・体操をした日数：${stats.exerciseDays}日`,
+        `・生理の日数：${stats.periodDays}日`,
+        `・体調：😄良い ${stats.condition.level1}回 / 😐普通 ${stats.condition.level2}回 / 😣不調 ${stats.condition.level3}回`,
+        `・睡眠：😴ぐっすり ${stats.sleep.level1}回 / 😐普通 ${stats.sleep.level2}回 / 🥱寝不足 ${stats.sleep.level3}回`,
+        `・気分：😘良い ${stats.mood.level1}回 / 😐普通 ${stats.mood.level2}回 / 😢落ち込み ${stats.mood.level3}回`,
+        '',
+        '【日別の記録】',
+      ];
+
+      if (stats.entries.length === 0) {
+        lines.push('（この月の記録はまだありません）');
+      } else {
+        stats.entries.forEach((item) => {
+          const cond = item.condition && EMOJI_CONFIG.condition.options[item.condition];
+          const slp  = item.sleep && EMOJI_CONFIG.sleep.options[item.sleep];
+          const md   = item.mood && EMOJI_CONFIG.mood.options[item.mood];
+          const parts = [
+            item.date,
+            `体調:${cond ? `${cond.emoji}${cond.text}` : '-'}`,
+            `睡眠:${slp ? `${slp.emoji}${slp.text}` : '-'}`,
+            `気分:${md ? `${md.emoji}${md.text}` : '-'}`,
+            `お風呂:${item.bath ? '🛁ON' : 'OFF'}`,
+            `体操:${item.exercise ? '🤸ON' : 'OFF'}`,
+            `生理:${item.period ? '🔴ON' : 'OFF'}`,
+          ];
+          const memo = item.text ? ` / メモ: ${item.text.replace(/\s+/g, ' ')}` : '';
+          lines.push(`- ${parts.join(' / ')}${memo}`);
+        });
+      }
+
+      lines.push(
+        '',
+        '上記の記録をもとに、今月の気分のムラや体調・睡眠・お風呂・体操・生理とのつながり、やさしい傾向のまとめとアドバイスを教えてください。'
+      );
+
+      return lines.join('\n');
+    }
+
+    function renderMonthCalendar(monthStr, allEntries) {
+      const gridEl = document.getElementById('monthCalendarGrid');
+      if (!gridEl) return;
+
+      const [y, m] = monthStr.split('-').map(Number);
+      const firstDay = new Date(y, m - 1, 1);
+      const startWeekday = firstDay.getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const todayStr = getTodayStr();
+
+      const htmlParts = [];
+
+      for (let i = 0; i < startWeekday; i += 1) {
+        htmlParts.push(`<div class="theme-soft-box h-12 rounded-xl opacity-50" aria-hidden="true"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dd = String(day).padStart(2, '0');
+        const dateStr = `${monthStr}-${dd}`;
+        const entry = Object.prototype.hasOwnProperty.call(allEntries, dateStr) ? allEntries[dateStr] : null;
+        const weekday = new Date(y, m - 1, day).getDay();
+        const isToday = dateStr === todayStr;
+
+        const moodOpt = entry?.mood ? EMOJI_CONFIG.mood.options[entry.mood] : null;
+        const condOpt = entry?.condition ? EMOJI_CONFIG.condition.options[entry.condition] : null;
+        const sleepOpt = entry?.sleep ? EMOJI_CONFIG.sleep.options[entry.sleep] : null;
+        const mainEmoji = moodOpt?.emoji || condOpt?.emoji || sleepOpt?.emoji || '';
+        const hasMemo = Boolean(entry?.text && entry.text.trim().length > 0);
+
+        let numColor = '';
+        if (weekday === 0) numColor = 'text-rosebud-600';
+        else if (weekday === 6) numColor = 'text-sky-700';
+
+        const badges = [
+          entry?.bath ? `<span class="text-[8px] leading-none">🛁</span>` : '',
+          entry?.exercise ? `<span class="text-[8px] leading-none">🤸</span>` : '',
+          entry?.period ? `<span class="text-[8px] leading-none">🔴</span>` : '',
+          hasMemo ? `<span class="h-1 w-1 rounded-full" style="background-color: var(--theme-accent);"></span>` : '',
+        ].filter(Boolean).join('');
+
+        htmlParts.push(`
+          <button type="button" data-cal-date="${escapeHtml(dateStr)}"
+                  class="cal-day-btn pressable theme-soft-box flex h-12 flex-col justify-between rounded-xl border p-1 text-left ${isToday ? 'ring-2' : ''}"
+                  style="${isToday ? 'border-color: var(--theme-accent); --tw-ring-color: var(--theme-accent);' : ''}">
+            <div class="flex items-center justify-between leading-none">
+              <span class="text-[10px] font-bold ${numColor}">${day}</span>
+              ${isToday ? `<span class="theme-accent-btn rounded px-1 text-[8px] font-bold">今日</span>` : ''}
+            </div>
+            <div class="flex items-center justify-between leading-none">
+              <span class="text-xs leading-none">${mainEmoji || (entry ? '·' : '')}</span>
+              <span class="flex items-center gap-[1px]">${badges}</span>
+            </div>
+          </button>
+        `);
+      }
+
+      gridEl.innerHTML = htmlParts.join('');
+
+      gridEl.querySelectorAll('.cal-day-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetDate = btn.dataset.calDate;
+          if (!targetDate) return;
+          switchTab('input');
+          loadDateIntoForm(targetDate);
+          showToast(`${formatDateWithWeekday(targetDate)} を表示しました`);
+        });
+      });
+    }
+
+    function renderSummaryAndHistory() {
+      const monthInput = document.getElementById('summaryMonthInput');
+      const selectedMonth = (monthInput && monthInput.value) ? monthInput.value : getTodayStr().slice(0, 7);
+      if (monthInput && !monthInput.value) monthInput.value = selectedMonth;
+
+      const allEntries = loadAllEntries();
+      const stats = calculateMonthStats(selectedMonth, allEntries);
+
+      const monthLabelEl = document.getElementById('summaryMonthLabel');
+      if (monthLabelEl) monthLabelEl.textContent = formatMonthLabel(selectedMonth);
+
+      document.getElementById('statDays').textContent = `${stats.totalDays}日`;
+      document.getElementById('statBath').textContent = `${stats.bathDays}日`;
+      document.getElementById('statExercise').textContent = `${stats.exerciseDays}日`;
+      document.getElementById('statPeriod').textContent = `${stats.periodDays}日`;
+
+      document.getElementById('countCond1').textContent = stats.condition.level1;
+      document.getElementById('countCond2').textContent = stats.condition.level2;
+      document.getElementById('countCond3').textContent = stats.condition.level3;
+
+      document.getElementById('countSleep1').textContent = stats.sleep.level1;
+      document.getElementById('countSleep2').textContent = stats.sleep.level2;
+      document.getElementById('countSleep3').textContent = stats.sleep.level3;
+
+      document.getElementById('countMood1').textContent = stats.mood.level1;
+      document.getElementById('countMood2').textContent = stats.mood.level2;
+      document.getElementById('countMood3').textContent = stats.mood.level3;
+
+      document.getElementById('barCondition').innerHTML = buildRatioBarHtml(stats.condition, 'bg-sage-500');
+      document.getElementById('barSleep').innerHTML = buildRatioBarHtml(stats.sleep, 'bg-lavender-500');
+      document.getElementById('barMood').innerHTML = buildRatioBarHtml(stats.mood, 'bg-apricot-500');
+
+      renderMonthCalendar(selectedMonth, allEntries);
+
+      const previewEl = document.getElementById('exportPreviewText');
+      if (previewEl) previewEl.textContent = buildGeminiSummaryText(stats);
+
+      const btnFilterMonth = document.getElementById('btnFilterMonth');
+      const btnFilterAll = document.getElementById('btnFilterAll');
+      if (btnFilterMonth && btnFilterAll) {
+        if (historyFilterMode === 'month') {
+          btnFilterMonth.className = 'pressable theme-accent-pill rounded-lg px-2 py-1 text-[10px] font-bold';
+          btnFilterAll.className = 'pressable theme-soft-box rounded-lg border px-2 py-1 text-[10px] font-bold';
+        } else {
+          btnFilterAll.className = 'pressable theme-accent-pill rounded-lg px-2 py-1 text-[10px] font-bold';
+          btnFilterMonth.className = 'pressable theme-soft-box rounded-lg border px-2 py-1 text-[10px] font-bold';
+        }
+      }
+
+      const historyListEl = document.getElementById('historyList');
+      const historyCountEl = document.getElementById('historyCountLabel');
+      if (!historyListEl) return;
+
+      const sortedDates = Object.keys(allEntries)
+        .filter((d) => {
+          if (!allEntries[d]) return false;
+          if (historyFilterMode === 'month') return d.startsWith(selectedMonth + '-');
+          return true;
+        })
+        .sort((a, b) => b.localeCompare(a));
+
+      if (historyCountEl) historyCountEl.textContent = `${sortedDates.length}件`;
+
+      if (sortedDates.length === 0) {
+        historyListEl.innerHTML = `
+          <div class="theme-soft-box rounded-xl py-6 text-center text-xs" style="color: var(--theme-text-muted);">
+            まだ記録がありません。「今日の記録」から保存してみましょう。
+          </div>
+        `;
+        return;
+      }
+
+      historyListEl.innerHTML = sortedDates.map((d) => {
+        const item = allEntries[d];
+        const cond = item.condition && EMOJI_CONFIG.condition.options[item.condition];
+        const slp  = item.sleep && EMOJI_CONFIG.sleep.options[item.sleep];
+        const md   = item.mood && EMOJI_CONFIG.mood.options[item.mood];
+
+        const emojiBadges = [
+          cond ? `<span class="theme-soft-box rounded-lg border px-1.5 py-0.5 text-[11px]">体調 ${cond.emoji}</span>` : '',
+          slp  ? `<span class="theme-soft-box rounded-lg border px-1.5 py-0.5 text-[11px]">睡眠 ${slp.emoji}</span>` : '',
+          md   ? `<span class="theme-soft-box rounded-lg border px-1.5 py-0.5 text-[11px]">気分 ${md.emoji}</span>` : '',
+        ].filter(Boolean).join('');
+
+        const flagBadges = [
+          item.bath ? `<span class="rounded-lg bg-lavender-100/80 px-1.5 py-0.5 text-[11px] font-medium text-lavender-600">🛁</span>` : '',
+          item.exercise ? `<span class="rounded-lg bg-emerald-100/80 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">🤸</span>` : '',
+          item.period ? `<span class="rounded-lg bg-rosebud-100/80 px-1.5 py-0.5 text-[11px] font-medium text-rosebud-600">🔴</span>` : '',
+        ].filter(Boolean).join('');
+
+        return `
+          <article class="theme-soft-box rounded-xl border p-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">${escapeHtml(formatDateWithWeekday(d))}</span>
+              <button type="button" data-edit-date="${escapeHtml(d)}"
+                      class="edit-history-btn pressable rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold shadow-xs"
+                      style="color: var(--theme-accent-text);">
+                編集
+              </button>
+            </div>
+
+            <div class="mt-1.5 flex flex-wrap items-center gap-1">
+              ${emojiBadges}
+              ${flagBadges}
+            </div>
+
+            ${item.text
+              ? `<p class="mt-1.5 whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-xs leading-relaxed text-ink">${escapeHtml(item.text)}</p>`
+              : `<p class="mt-1 text-[11px] text-ink-soft">ひとことメモなし</p>`
+            }
+          </article>
+        `;
+      }).join('');
+
+      historyListEl.querySelectorAll('.edit-history-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetDate = btn.dataset.editDate;
+          if (!targetDate) return;
+          switchTab('input');
+          loadDateIntoForm(targetDate);
+          showToast(`${formatDateWithWeekday(targetDate)} を読み込みました`);
+        });
+      });
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('この月の記録をコピーしました！Geminiに貼り付けてね'))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('この月の記録をコピーしました！Geminiに貼り付けてね');
+      } catch (err) {
+        console.error('コピー失敗:', err);
+        showToast('コピーできませんでした。テキスト欄から長押しコピーしてください');
+      }
+    }
+
+    function exportBackupJson() {
+      const allEntries = loadAllEntries();
+      const count = Object.keys(allEntries).length;
+      if (count === 0) {
+        showToast('まだ保存されている記録がありません');
+        return;
+      }
+
+      let currentTheme = 'pink';
+      try {
+        currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'pink';
+      } catch (err) {
+        currentTheme = 'pink';
+      }
+
+      const payload = {
+        app: 'one_hand_diary',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        theme: currentTheme,
+        entries: allEntries,
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `one_hand_diary_backup_${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`${count}件の記録をバックアップ保存しました`);
+    }
+
+    function importBackupJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const importedEntries = (parsed && typeof parsed === 'object' && parsed.entries && typeof parsed.entries === 'object')
+            ? parsed.entries
+            : (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null);
+
+          if (!importedEntries) {
+            showToast('バックアップファイルの形式が正しくありません');
+            return;
+          }
+
+          const currentEntries = loadAllEntries();
+          let importedCount = 0;
+
+          Object.keys(importedEntries).forEach((dateKey) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+            const item = importedEntries[dateKey];
+            if (!item || typeof item !== 'object') return;
+            currentEntries[dateKey] = {
+              date: dateKey,
+              condition: item.condition || null,
+              sleep: item.sleep || null,
+              mood: item.mood || null,
+              bath: Boolean(item.bath),
+              exercise: Boolean(item.exercise),
+              period: Boolean(item.period),
+              text: typeof item.text === 'string' ? item.text : '',
+              updatedAt: item.updatedAt || new Date().toISOString(),
+            };
+            importedCount += 1;
+          });
+
+          if (importedCount === 0) {
+            showToast('読み込める記録が見つかりませんでした');
+            return;
+          }
+
+          if (saveAllEntries(currentEntries)) {
+            if (parsed.theme && Object.prototype.hasOwnProperty.call(THEME_PALETTES, parsed.theme)) {
+              applyThemeColor(parsed.theme, false);
+            }
+            loadDateIntoForm(formState.date || getTodayStr());
+            renderSummaryAndHistory();
+            showToast(`${importedCount}件の記録を復元しました`);
+          }
+        } catch (err) {
+          console.error('バックアップ読み込みエラー:', err);
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.onerror = () => {
+        showToast('ファイルを読み取れませんでした');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName === 'summary' ? 'summary' : 'input';
+      const screenInput = document.getElementById('screenInput');
+      const screenSummary = document.getElementById('screenSummary');
+
+      if (activeTab === 'summary') {
+        screenInput?.classList.add('hidden');
+        screenSummary?.classList.remove('hidden');
+
+        const monthInput = document.getElementById('summaryMonthInput');
+        if (monthInput && !monthInput.value) {
+          monthInput.value = (formState.date || getTodayStr()).slice(0, 7);
+        }
+        renderSummaryAndHistory();
+      } else {
+        screenSummary?.classList.add('hidden');
+        screenInput?.classList.remove('hidden');
+      }
+
+      syncTabStyles();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // キーボード（Gboard等）表示時にメモ入力欄を見える位置へ滑らかに自動スクロール
+    let diaryScrollAnimId = null;
+
+    function scrollDiaryTextIntoView(duration = 420) {
+      const textArea = document.getElementById('diaryText');
+      if (!textArea || document.activeElement !== textArea) return;
+
+      // 進行中のスクロールアニメーションがあればキャンセルしてカクつきを防止
+      if (diaryScrollAnimId !== null) {
+        cancelAnimationFrame(diaryScrollAnimId);
+        diaryScrollAnimId = null;
+      }
+
+      const viewportHeight = window.visualViewport
+        ? window.visualViewport.height
+        : window.innerHeight;
+      const rect = textArea.getBoundingClientRect();
+      const currentY = window.scrollY || window.pageYOffset || 0;
+
+      // 入力欄が表示領域の中央付近にくる目標位置を計算
+      const targetY = Math.max(
+        0,
+        currentY + rect.top - Math.max(16, (viewportHeight - rect.height) / 2)
+      );
+      const distance = targetY - currentY;
+
+      // すでに近い位置にある場合はスクロールしない
+      if (Math.abs(distance) < 4) return;
+
+      const startTime = performance.now();
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+      const step = (now) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        window.scrollTo(0, currentY + distance * easeOutCubic(progress));
+
+        if (progress < 1) {
+          diaryScrollAnimId = requestAnimationFrame(step);
+        } else {
+          diaryScrollAnimId = null;
+        }
+      };
+
+      diaryScrollAnimId = requestAnimationFrame(step);
+    }
+
+    function bindEvents() {
+      document.getElementById('btnOpenSettings')?.addEventListener('click', () => {
+        const panel = document.getElementById('settingsPanel');
+        const willOpen = panel ? panel.classList.contains('hidden') : true;
+        setSettingsPanelOpen(willOpen);
+      });
+
+      document.getElementById('btnCloseSettings')?.addEventListener('click', () => {
+        setSettingsPanelOpen(false);
+      });
+
+      document.querySelectorAll('.theme-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const themeId = btn.dataset.themeId;
+          if (!themeId) return;
+          applyThemeColor(themeId, true);
+        });
+      });
+
+      document.getElementById('btnSaveGasUrl')?.addEventListener('click', () => {
+        const input = document.getElementById('gasUrlInput');
+        const val = input ? input.value.trim() : '';
+        try {
+          if (val) {
+            localStorage.setItem(GAS_URL_STORAGE_KEY, val);
+            showToast('☁️ GASのURLを保存しました！');
+          } else {
+            localStorage.removeItem(GAS_URL_STORAGE_KEY);
+            showToast('GASのURLを解除しました');
+          }
+          syncGasStatusUI();
+        } catch (err) {
+          showToast('URLの保存に失敗しました');
+        }
+      });
+
+      document.getElementById('btnPullFromGas')?.addEventListener('click', pullEntriesFromGas);
+
+      document.getElementById('btnPushCurrentToGas')?.addEventListener('click', () => {
+        const allEntries = loadAllEntries();
+        const targetDate = formState.date || getTodayStr();
+        const entry = allEntries[targetDate] || {
+          date: targetDate,
+          condition: formState.condition,
+          sleep: formState.sleep,
+          mood: formState.mood,
+          bath: Boolean(formState.bath),
+          exercise: Boolean(formState.exercise),
+          period: Boolean(formState.period),
+          text: (formState.text || '').trim(),
+          updatedAt: new Date().toISOString(),
+        };
+        pushEntryToGas(entry, true);
+      });
+
+      document.getElementById('tabInput')?.addEventListener('click', () => switchTab('input'));
+      document.getElementById('tabSummary')?.addEventListener('click', () => switchTab('summary'));
+
+      document.getElementById('entryDate')?.addEventListener('change', (e) => {
+        loadDateIntoForm(e.target.value || getTodayStr());
+      });
+
+      document.getElementById('btnPrevDay')?.addEventListener('click', () => {
+        loadDateIntoForm(shiftDateStr(formState.date || getTodayStr(), -1));
+      });
+
+      document.getElementById('btnNextDay')?.addEventListener('click', () => {
+        loadDateIntoForm(shiftDateStr(formState.date || getTodayStr(), 1));
+      });
+
+      document.getElementById('btnToday')?.addEventListener('click', () => {
+        loadDateIntoForm(getTodayStr());
+      });
+
+      // 日付バーの左右スワイプで前日／翌日に切り替え
+      const dateSwipeBar = document.getElementById('dateSwipeBar');
+      if (dateSwipeBar) {
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+
+        dateSwipeBar.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        dateSwipeBar.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - swipeStartX;
+          const dy = e.changedTouches[0].clientY - swipeStartY;
+          if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            const deltaDays = dx > 0 ? -1 : 1; // 右スワイプ＝前の日、左スワイプ＝次の日
+            loadDateIntoForm(shiftDateStr(formState.date || getTodayStr(), deltaDays));
+          }
+        }, { passive: true });
+      }
+
+      document.querySelectorAll('.emoji-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const group = btn.dataset.group;
+          const value = btn.dataset.value;
+          if (!group || !value) return;
+          formState[group] = (formState[group] === value) ? null : value;
+          syncFormUI();
+        });
+      });
+
+      document.getElementById('btnToggleBath')?.addEventListener('click', () => {
+        formState.bath = !formState.bath;
+        syncFormUI();
+      });
+
+      document.getElementById('btnToggleExercise')?.addEventListener('click', () => {
+        formState.exercise = !formState.exercise;
+        syncFormUI();
+      });
+
+      document.getElementById('btnTogglePeriod')?.addEventListener('click', () => {
+        formState.period = !formState.period;
+        syncFormUI();
+      });
+
+      const diaryTextEl = document.getElementById('diaryText');
+      if (diaryTextEl) {
+        diaryTextEl.addEventListener('input', (e) => {
+          formState.text = e.target.value;
+          const charLabel = document.getElementById('charCountLabel');
+          if (charLabel) charLabel.textContent = `${formState.text.length}文字`;
+        });
+
+        // フォーカス時は1回だけタイミングを合わせて滑らかにスクロール
+        diaryTextEl.addEventListener('focus', () => {
+          setTimeout(() => scrollDiaryTextIntoView(420), 280);
+        });
+      }
+
+      // キーボードの開閉で表示領域の高さが変わった時にも追従して滑らかにスクロール
+      if (window.visualViewport) {
+        let viewportResizeTimer = null;
+        window.visualViewport.addEventListener('resize', () => {
+          if (document.activeElement === diaryTextEl) {
+            if (viewportResizeTimer) clearTimeout(viewportResizeTimer);
+            viewportResizeTimer = setTimeout(() => scrollDiaryTextIntoView(320), 60);
+          }
+        });
+      }
+
+      document.getElementById('btnSaveEntry')?.addEventListener('click', handleSaveEntry);
+
+      document.getElementById('summaryMonthInput')?.addEventListener('change', () => {
+        renderSummaryAndHistory();
+      });
+
+      document.getElementById('btnPrevMonth')?.addEventListener('click', () => {
+        const monthInput = document.getElementById('summaryMonthInput');
+        if (!monthInput) return;
+        const base = monthInput.value || getTodayStr().slice(0, 7);
+        monthInput.value = shiftMonthStr(base, -1);
+        renderSummaryAndHistory();
+      });
+
+      document.getElementById('btnNextMonth')?.addEventListener('click', () => {
+        const monthInput = document.getElementById('summaryMonthInput');
+        if (!monthInput) return;
+        const base = monthInput.value || getTodayStr().slice(0, 7);
+        monthInput.value = shiftMonthStr(base, 1);
+        renderSummaryAndHistory();
+      });
+
+      // 対象月セレクターバーの左右スワイプで前月／翌月に切り替え
+      const monthSwipeBar = document.getElementById('monthSwipeBar');
+      if (monthSwipeBar) {
+        let mSwipeStartX = 0;
+        let mSwipeStartY = 0;
+
+        monthSwipeBar.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          mSwipeStartX = e.touches[0].clientX;
+          mSwipeStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        monthSwipeBar.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - mSwipeStartX;
+          const dy = e.changedTouches[0].clientY - mSwipeStartY;
+          if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            const monthInput = document.getElementById('summaryMonthInput');
+            if (!monthInput) return;
+            const base = monthInput.value || getTodayStr().slice(0, 7);
+            const deltaMonths = dx > 0 ? -1 : 1; // 右スワイプ＝前の月、左スワイプ＝次の月
+            monthInput.value = shiftMonthStr(base, deltaMonths);
+            renderSummaryAndHistory();
+          }
+        }, { passive: true });
+      }
+
+      document.getElementById('btnCopyMonthText')?.addEventListener('click', () => {
+        const monthInput = document.getElementById('summaryMonthInput');
+        const selectedMonth = (monthInput && monthInput.value) ? monthInput.value : getTodayStr().slice(0, 7);
+        const stats = calculateMonthStats(selectedMonth, loadAllEntries());
+        copyTextToClipboard(buildGeminiSummaryText(stats));
+      });
+
+      document.getElementById('btnFilterMonth')?.addEventListener('click', () => {
+        historyFilterMode = 'month';
+        renderSummaryAndHistory();
+      });
+
+      document.getElementById('btnFilterAll')?.addEventListener('click', () => {
+        historyFilterMode = 'all';
+        renderSummaryAndHistory();
+      });
+
+      document.getElementById('btnExportBackup')?.addEventListener('click', exportBackupJson);
+
+      document.getElementById('btnImportBackup')?.addEventListener('click', () => {
+        const fileInput = document.getElementById('backupFileInput');
+        if (fileInput) {
+          fileInput.value = '';
+          fileInput.click();
+        }
+      });
+
+      document.getElementById('backupFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importBackupJson(file);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const todayStr = getTodayStr();
+      const monthInput = document.getElementById('summaryMonthInput');
+      if (monthInput) monthInput.value = todayStr.slice(0, 7);
+
+      let savedTheme = 'pink';
+      try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'pink';
+      } catch (err) {
+        savedTheme = 'pink';
+      }
+      applyThemeColor(savedTheme, false);
+      syncGasStatusUI();
+
+      bindEvents();
+      loadDateIntoForm(todayStr);
+      renderSummaryAndHistory();
+    });
+  </script>
+</body>
+</html>
